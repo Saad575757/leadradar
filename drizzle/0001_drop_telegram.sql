@@ -1,0 +1,1 @@
+ALTER TABLE "leadradar"."leads" DROP COLUMN "telegram_message_id";
