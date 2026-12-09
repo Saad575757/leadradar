@@ -79,7 +79,7 @@ This registers three Task Scheduler tasks for your user (no admin needed). They 
 |---|---|---|
 | LeadRadar Server | at logon | dashboard on http://localhost:4100 |
 | LeadRadar Radar | every 30 minutes | fetch → AI classify → email hot leads (`logsadar.log`) |
-| LeadRadar Digest | daily 09:00 | digest email + cleanup (`logs\digest.log`) |
+| LeadRadar Digest | daily 09:00 | drafts every note in today's LinkedIn queue (AI while 15 calls stay free for the radar, template after that), then emails the digest with a Focus-mode button, plus cleanup (`logs\digest.log`) |
 
 If the PC was asleep or off, a missed run starts as soon as it is available again.
 To run a job by hand, use `scripts\windows\radar.cmd` or `digest.cmd`.
