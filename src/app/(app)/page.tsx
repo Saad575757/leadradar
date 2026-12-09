@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { db, schema } from '@/db';
 import { hasAI, hasEmail, hasNtfy } from '@/env';
-import { classifyNow, runRadarNow } from '@/actions/radar';
+import { classifyNow, clearErrors, runRadarNow } from '@/actions/radar';
 import Submit from '@/components/Submit';
 import { Flash, ScoreBadge, Stat, StatusChip } from '@/components/ui';
 import { usage } from '@/ai/llm';
@@ -26,7 +26,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
   const hot = await db().select().from(L).where(and(eq(L.isLead, true), gte(L.score, s.scoreThreshold), eq(L.status, 'new'))).orderBy(desc(L.createdAt)).limit(6);
   const followUps = await db().select().from(L).where(and(lte(L.followUpAt, new Date(Date.now() + 86400_000)), eq(L.status, 'contacted'))).limit(5);
   const runs = await db().select().from(schema.jobRuns).orderBy(desc(schema.jobRuns.startedAt)).limit(5);
-  const errors = await db().select().from(schema.errorLogs).orderBy(desc(schema.errorLogs.createdAt)).limit(5);
+  const errors = await db().select().from(schema.errorLogs)
+    .where(gte(schema.errorLogs.createdAt, new Date(Date.now() - 86400_000)))
+    .orderBy(desc(schema.errorLogs.createdAt)).limit(5);
   const [o] = await db().select({
     sentToday: sql<number>`count(*) filter (where ${schema.prospects.requestSentAt} >= ${today})::int`,
     waiting: sql<number>`count(*) filter (where ${schema.prospects.stage} = 'not_contacted')::int`,
@@ -84,7 +86,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ m
                 <span className="text-slate-500 truncate">{r.error ?? summarize(r.stats)}</span></li>))}</ul>)}
         </section>
         <section className="card">
-          <h2 className="font-semibold mb-2">Recent errors</h2>
+          <div className="flex items-center mb-2">
+            <h2 className="font-semibold mr-auto">Errors · last 24h</h2>
+            {errors.length > 0 && <form action={clearErrors}><Submit className="btn-ghost" pendingText="Clearing…">Clear</Submit></form>}
+          </div>
           {errors.length === 0 ? <p className="muted">No errors 🎉</p> : (
             <ul className="text-sm space-y-1.5">{errors.map((x) => <li key={x.id}><span className="font-medium">{x.scope}</span> <span className="text-slate-500">{timeAgo(x.createdAt)}</span><div className="text-red-700 text-xs break-words">{x.message}</div></li>)}</ul>)}
         </section>

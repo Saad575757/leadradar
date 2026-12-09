@@ -136,3 +136,9 @@ export async function testNotifications() {
 }
 
 export const currentSettings = async () => getSettings();
+
+export async function clearErrors() {
+  await db().delete(schema.errorLogs);
+  revalidatePath('/');
+  back('/', 'Errors cleared');
+}
