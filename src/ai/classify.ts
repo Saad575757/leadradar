@@ -40,7 +40,7 @@ ${agency}
 Past project types you may reference (pick the ONE most relevant):
 ${pastProjects.map((p) => '- ' + p).join('\n')}
 
-For each post decide if the AUTHOR is a potential BUYER who wants someone to build or automate something (web app, mobile app, AI automation, chatbot, WhatsApp bot, custom software, SaaS/MVP).
+For each post decide if the AUTHOR is a potential BUYER who wants someone to build or automate something that the agency sells (see the agency's services above): AI agents (WhatsApp, voice calling, support, lead qualification, appointments), document processing, business process / CRM / invoice / email automation, API integrations, websites, e-commerce / Shopify stores, custom web apps, dashboards, CRM / ERP, SaaS, mobile apps.
 NOT leads: people offering their own services or looking for work, full-time in-house job ads at large companies, tutorials, product launches/showcases, general discussion, equity-only/unpaid requests (score them low).
 Score: 85-100 clear paid project with scope + budget or urgency; 70-84 clear paid need with some details missing; 40-69 vague or doubtful; 0-39 not a lead.
 suggested_reply: 2-4 sentences, max 450 characters, written as the agency founder. Reference one concrete detail from THEIR post, mention ONE relevant past project type in plain words, no fluff ("I hope this finds you well", "I came across your post", "we are passionate"), no prices or guarantees, and end with exactly ONE clear question.

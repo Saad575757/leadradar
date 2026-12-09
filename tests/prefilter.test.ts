@@ -59,3 +59,18 @@ describe('job-seeker profiles (HN "Who wants to be hired?")', () => {
     expect(c.score).toBeLessThanOrEqual(65);
   });
 });
+
+describe('GoSoft service coverage', () => {
+  const cases: [string, string, string][] = [
+    ['Looking for someone to build an AI voice calling agent for our clinic', '', 'voice_agent'],
+    ['Need a developer for a Shopify store', 'selling supplements online', 'ecommerce'],
+    ['[Hiring] Invoice processing automation', 'we need OCR on supplier PDFs into Xero', 'ai_automation'],
+    ['Looking for an agency to build a school management system', 'admin dashboard + parent app', 'custom_software'],
+    ['Need a corporate website for our logistics company', 'budget $800', 'web_app'],
+  ];
+  it.each(cases)('passes: %s', (title, body, service) => {
+    const r = prefilter(title, body);
+    expect(r.pass).toBe(true);
+    expect(r.services).toContain(service);
+  });
+});

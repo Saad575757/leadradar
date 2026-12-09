@@ -12,7 +12,7 @@ export const settingsSchema = z.object({
   dailyConnectCap: z.coerce.number().int().min(1).max(HARD_MAX_CONNECTS).default(22),
   digestEnabled: z.coerce.boolean().default(true),
   agencyProfile: z.string().default(
-    'GoSoft Labs: a Karachi-based software agency building custom software, web apps, mobile apps, AI automation and WhatsApp AI agents for clients in Pakistan, UAE, KSA and worldwide.',
+    'GoSoft Labs: a Karachi-based software and AI agency serving Pakistan, UAE, KSA and clients worldwide. Services: (1) AI agents & automation: AI WhatsApp sales agents, AI customer support agents, AI lead generation & qualification agents, AI voice calling agents, AI appointment & enquiry agents, AI document processing, automated customer follow-ups; (2) industry AI solutions: real estate lead assistants, automotive sales assistants with test-drive booking, logistics shipment-support assistants, clinic appointment assistants, education enquiry & application assistants; (3) business process automation: sales workflows, CRM, invoice & accounting, email and WhatsApp automation, API integrations, repetitive task automation; (4) websites & e-commerce: business and corporate websites, e-commerce and Shopify stores, custom web apps, landing pages; (5) custom software & SaaS: business management systems, SaaS platforms, admin dashboards, CRM and ERP, backend and databases; (6) mobile apps: Android, iOS, cross-platform business apps.',
   ),
   pastProjects: z.array(z.string()).default([
     'WhatsApp AI agent that qualifies leads and books property viewings for a real estate agency',

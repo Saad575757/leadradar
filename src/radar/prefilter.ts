@@ -1,6 +1,6 @@
 // Cheap keyword gate that runs before any LLM call. Pure: unit-tested.
 
-export const SERVICE_TYPES = ['web_app', 'mobile_app', 'ai_automation', 'chatbot', 'whatsapp_bot', 'custom_software', 'saas', 'other'] as const;
+export const SERVICE_TYPES = ['web_app', 'ecommerce', 'mobile_app', 'ai_automation', 'chatbot', 'voice_agent', 'whatsapp_bot', 'custom_software','saas', 'other'] as const;
 export type ServiceType = (typeof SERVICE_TYPES)[number];
 
 const INTENT: [string, RegExp][] = [
@@ -19,11 +19,16 @@ const INTENT: [string, RegExp][] = [
 
 const SERVICES: Record<Exclude<ServiceType, 'other'>, RegExp[]> = {
   whatsapp_bot: [/\bwhats ?app\b/i],
-  chatbot: [/\bchat ?bots?\b/i, /\b(ai|virtual) assistant\b/i, /\bvoice (agent|bot)\b/i, /\bcustomer support bot\b/i],
-  ai_automation: [/\bautomat(e|ion|ing|ions)\b/i, /\bzapier\b/i, /\bn8n\b/i, /\bmake\.com\b/i, /\bai agents?\b/i, /\bllm\b/i, /\bgpt\b/i, /\bopenai\b/i, /\bscrap(er|ing)\b/i, /\bworkflow\b/i],
+  voice_agent: [/\bvoice ?(agent|bot|ai|assistant)s?\b/i, /\bai (calling|caller|call agent|receptionist|phone agent)\b/i, /\b(calling|phone|call) (agent|bot)s?\b/i, /\b(inbound|outbound) call(s|ing)? automation\b/i, /\bvapi\b|\bretell\b|\bbland ai\b/i],
+  chatbot: [/\bchat ?bots?\b/i, /\b(ai|virtual) assistant\b/i, /\bcustomer support (bot|agent|ai)\b/i, /\bai (support|sales|enquiry|inquiry|appointment) (agent|assistant)\b/i, /\blive chat (bot|automation)\b/i],
+  ecommerce: [/\be-?commerce\b/i, /\bonline (store|shop)\b/i, /\bshopify\b/i, /\bwoo ?commerce\b/i, /\bsell(ing)? online\b/i],
+  ai_automation: [/\bautomat(e|ion|ing|ions)\b/i, /\bzapier\b/i, /\bn8n\b/i, /\bmake\.com\b/i, /\bai agents?\b/i, /\bllm\b/i, /\bgpt\b/i, /\bopenai\b/i, /\bscrap(er|ing)\b/i, /\bworkflow\b/i,
+    /\b(document|invoice|receipt|pdf) (processing|extraction|parsing|automation)\b/i, /\bocr\b/i, /\bdata entry\b/i, /\b(accounting|bookkeeping|invoic(e|ing)|email|crm|sales|follow-?up) automation\b/i,
+    /\blead (generation|qualification|scoring) (tool|system|agent|bot|automation)\b/i, /\bauto(mated)? follow-?ups?\b/i],
   mobile_app: [/\bmobile app\b/i, /\bios\b/i, /\bandroid\b/i, /\bflutter\b/i, /\breact native\b/i, /\bapp store\b/i, /\bapp developer\b/i, /\b(an|my|our) app\b/i],
-  web_app: [/\bweb ?(app|application|platform|portal)\b/i, /\bwebsite\b/i, /\bdashboard\b/i, /\bportal\b/i, /\blanding page\b/i, /\bshopify\b/i, /\bwordpress\b/i, /\bnext\.?js\b/i, /\breact\b/i],
-  custom_software: [/\bcustom (software|tool|system|solution)\b/i, /\bcrm\b/i, /\berp\b/i, /\binternal tool\b/i, /\b(software|full[- ]?stack|backend|web) (developer|engineer|dev)\b/i, /\bprogrammer\b/i, /\bapi integration\b/i, /\bintegrat(e|ion)\b/i],
+  web_app: [/\bweb ?(app|application|platform|portal)\b/i, /\bwebsite\b/i, /\bdashboard\b/i, /\bportal\b/i, /\blanding page\b/i, /\b(business|corporate|company) (site|website)\b/i, /\bwordpress\b/i, /\bnext\.?js\b/i, /\breact\b/i],
+  custom_software: [/\bcustom (software|tool|system|solution)\b/i, /\bcrm\b/i, /\berp\b/i, /\binternal tool\b/i, /\b(software|full[- ]?stack|backend|web) (developer|engineer|dev)\b/i, /\bprogrammer\b/i, /\bapi integration\b/i, /\bintegrat(e|ion)\b/i,
+    /\b(booking|appointment|management|inventory|pos|billing|school|clinic|fleet|tracking) (system|software|app|portal)\b/i, /\badmin (panel|dashboard)\b/i, /\bbackend\b/i],
   saas: [/\bsaas\b/i, /\bmvp\b/i, /\bprototype\b/i, /\btechnical co-?founder\b/i, /\bstartup idea\b/i],
 };
 

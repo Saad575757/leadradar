@@ -4,6 +4,8 @@ import type { Classification } from '@/ai/classify';
 const REPLY_HOOK: Record<ServiceType, string> = {
   whatsapp_bot: 'we recently shipped a WhatsApp AI agent that qualifies leads and books appointments',
   chatbot: 'we recently built an AI assistant that answers customer FAQs and hands off to humans',
+  voice_agent: 'we build AI voice calling agents that answer enquiries and book appointments by phone',
+  ecommerce: 'we build e-commerce and Shopify stores with order and WhatsApp follow-up automation',
   ai_automation: 'we recently automated an inbound-email-to-quotation workflow with AI',
   mobile_app: 'we have shipped cross-platform Flutter / React Native apps from MVP to store release',
   web_app: 'we build web apps and dashboards end to end (Next.js + Postgres)',
