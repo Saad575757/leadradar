@@ -82,7 +82,7 @@ This registers three Task Scheduler tasks for your user (no admin needed). They 
 | LeadRadar Digest | daily 09:00 | digest email + cleanup (`logs\digest.log`) |
 
 If the PC was asleep or off, a missed run starts as soon as it is available again.
-To run a job by hand, use `scripts\windowsadar.cmd` or `digest.cmd`.
+To run a job by hand, use `scripts\windows\radar.cmd` or `digest.cmd`.
 To remove the tasks:
 `powershell -Command "Get-ScheduledTask -TaskName 'LeadRadar*' | Unregister-ScheduledTask -Confirm:$false"`
 
