@@ -102,7 +102,7 @@ Keep `APP_URL=http://localhost:4100`. The Contacted / Skip / Won links in alert 
 ## 3. Run on GitHub Actions (works while your PC is off)
 
 `.github/workflows/radar.yml` runs the jobs on GitHub's servers, straight against the Neon database:
-- **radar** every hour at :17 (fetch → classify → hot-lead email)
+- **radar** every 30 minutes, at :07 and :37 (fetch → classify → hot-lead email)
 - **digest** at 04:00 UTC = 09:00 PKT (drafts today's LinkedIn notes, sends the digest email)
 
 The dashboard still runs on your PC; it reads the same database, so everything the cloud jobs found is there when you open it.
@@ -115,8 +115,9 @@ The dashboard still runs on your PC; it reads the same database, so everything t
 Running both the PC tasks and GitHub is safe: a DB lock stops two radar runs at once, URL dedupe stops double leads, and only the first digest of the PKT day is sent (the dashboard's "Send digest now" always sends).
 
 Notes:
-- A private repo gets 2,000 free minutes/month and every run bills at least 1 minute: hourly radar + daily digest ≈ 750 min/month.
-  A public repo has unlimited minutes, so there you can switch the radar to `*/30`. Do not make the repo public without checking that no secrets are committed.
+- The repo is public, so Actions minutes are unlimited. If you make it private again, change the radar cron to hourly (`17 * * * *`):
+  private repos get 2,000 free minutes/month, and every run bills at least 1 minute.
+- Public repo: never commit `.env.local`, and keep real values only in Actions secrets (GitHub masks them in the public run logs).
 - GitHub can start scheduled runs a few minutes late, and it disables schedules in public repos after 60 days without commits.
 - Links in alert emails point to `APP_URL` (`http://localhost:4100`), so the Contacted/Skip/Won buttons work only while your PC and the dashboard are on.
 
