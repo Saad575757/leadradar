@@ -1,11 +1,11 @@
 name: LeadRadar radar
 
+# LeadRadar runs locally via Windows Task Scheduler (see README "Run locally").
+# This workflow is only for a deployed setup: run it by hand, or restore the schedule below.
 on:
-  schedule:
-    # Every 30 minutes. Private repos get 2,000 free Actions minutes/month and each run bills
-    # 1 minute minimum, so 30 min (~1,440 min/month) stays free. Public repos can use */15.
-    - cron: '*/30 * * * *'
   workflow_dispatch: {}
+  # schedule:
+  #   - cron: '*/30 * * * *'
 
 concurrency:
   group: leadradar-radar

@@ -64,7 +64,31 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ---
 
-## 2. Deploy on Vercel (free)
+## 1e. Run locally on Windows (no deploy)
+
+LeadRadar can run entirely on this PC; the jobs run while the PC is on.
+
+```bat
+npm run build
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\install-tasks.ps1
+```
+
+This registers three Task Scheduler tasks for your user (no admin needed). They run hidden, without console windows:
+
+| Task | When | What |
+|---|---|---|
+| LeadRadar Server | at logon | dashboard on http://localhost:4100 |
+| LeadRadar Radar | every 30 minutes | fetch → AI classify → email hot leads (`logsadar.log`) |
+| LeadRadar Digest | daily 09:00 | digest email + cleanup (`logs\digest.log`) |
+
+If the PC was asleep or off, a missed run starts as soon as it is available again.
+To run a job by hand, use `scripts\windowsadar.cmd` or `digest.cmd`.
+To remove the tasks:
+`powershell -Command "Get-ScheduledTask -TaskName 'LeadRadar*' | Unregister-ScheduledTask -Confirm:$false"`
+
+Keep `APP_URL=http://localhost:4100`. The Contacted / Skip / Won links in alert emails then work when opened on this PC.
+
+## 2. (Optional) Deploy on Vercel (free)
 
 1. Push this folder to a **private** GitHub repository.
 2. At https://vercel.com/new, import the repo. The framework is detected as Next.js.
@@ -74,9 +98,9 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    On the Hobby plan Vercel may run it at any time within that hour.
 6. Open **Settings** in the app and click **Send test alert**: check that the push and the email arrive.
 
-## 3. GitHub Actions cron (every 30 min)
+## 3. (Optional, deployed only) GitHub Actions cron
 
-`.github/workflows/radar.yml` calls `POST /api/cron/radar` every 30 minutes.
+`.github/workflows/radar.yml` calls `POST /api/cron/radar`. Its schedule is commented out because the default setup runs locally; uncomment it when you deploy.
 
 1. In the repo, go to **Settings → Secrets and variables → Actions → New repository secret** and add:
    - `APP_URL`: your Vercel URL (no trailing slash)

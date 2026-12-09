@@ -37,7 +37,8 @@ export async function leadEmail(l: Lead) {
   const meta = [serviceLabel(l.serviceType), l.budgetHint && `Budget: ${l.budgetHint}`, l.urgency && `Urgency: ${l.urgency}`, l.region && `Region: ${l.region}`].filter(Boolean).join(' · ');
   const btn = (href: string, label: string, bg: string) => `<a href="${esc(href)}" style="display:inline-block;padding:8px 14px;margin:0 6px 6px 0;border-radius:8px;background:${bg};color:#fff;text-decoration:none;font-weight:600">${label}</a>`;
   const buttons = [btn(l.url, 'Open post', '#0f172a')];
-  if (isPublic()) buttons.push(btn(await leadActionUrl(l.id, 'contacted'), 'Contacted', '#16a34a'), btn(await leadActionUrl(l.id, 'skipped'), 'Skip', '#64748b'), btn(await leadActionUrl(l.id, 'won'), 'Won', '#ca8a04'));
+  // Email links also work with a local APP_URL (http://localhost:4100) when opened on this computer.
+  if (appUrl()) buttons.push(btn(await leadActionUrl(l.id, 'contacted'), 'Contacted', '#16a34a'), btn(await leadActionUrl(l.id, 'skipped'), 'Skip', '#64748b'), btn(await leadActionUrl(l.id, 'won'), 'Won', '#ca8a04'));
   return {
     subject: `🔥 ${l.score}/100 · ${truncate(l.title, 80)}`,
     html: `<div style="font-family:Arial,sans-serif;max-width:600px"><h2 style="margin:0 0 6px">${esc(l.title)}</h2>
