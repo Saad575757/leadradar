@@ -3,12 +3,13 @@ import { inArray } from 'drizzle-orm';
 import { db, schema } from '@/db';
 import { commentsAction, draftMissingAction, draftProspectAction, markSentAction, notAFitAction, saveNoteAction } from '@/actions/outreach';
 import CopyButton from '@/components/CopyButton';
+import FocusQueue, { OpenAndCopy } from '@/components/FocusQueue';
 import Submit from '@/components/Submit';
 import { Empty, Flash } from '@/components/ui';
 import { todayQueue } from '@/outreach/service';
 
-export default async function Queue({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
-  const { msg } = await searchParams;
+export default async function Queue({ searchParams }: { searchParams: Promise<{ msg?: string; focus?: string }> }) {
+  const { msg, focus } = await searchParams;
   const q = await todayQueue();
   const segIds = [...new Set(q.items.map((p) => p.segmentId).filter((x): x is number => !!x))];
   const segs = segIds.length ? await db().select().from(schema.segments).where(inArray(schema.segments.id, segIds)) : [];
@@ -20,6 +21,9 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
     <>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="h1 mr-auto">Today&apos;s LinkedIn queue</h1>
+        {q.items.length > 0 && (focus
+          ? <Link href="/outreach/queue" className="btn-ghost">List view</Link>
+          : <Link href="/outreach/queue?focus=1" className="btn-primary">⚡ Focus mode</Link>)}
         {missing > 0 && <form action={draftMissingAction}><Submit pendingText="Drafting…">Draft {missing} missing notes</Submit></form>}
       </div>
       <Flash msg={msg} />
@@ -28,7 +32,14 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
         <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-brand" style={{ width: `${pct}%` }} /></div>
         <p className="text-xs text-slate-500">Nothing is sent automatically. Open the profile, paste the note, send it yourself, then tap <b>Sent</b>.</p>
       </div>
-      {q.items.length === 0 ? (
+      {focus && q.items.length > 0 ? (
+        <FocusQueue cap={q.cap} sent={q.sent} items={q.items.map((p) => {
+          const s = seg(p.segmentId);
+          return { id: p.id, name: p.name, headline: [p.title, p.company].filter(Boolean).join(' · '),
+            meta: [s?.name, p.city, `variant ${p.variant}`].filter(Boolean).join(' · '),
+            url: p.linkedinUrl, note: p.connectionNote ?? '', angle: p.angle };
+        })} />
+      ) : q.items.length === 0 ? (
         <Empty title={q.sent >= q.cap ? 'Done for today 🎉' : 'Queue is empty'}>{q.sent >= q.cap ? 'Daily cap reached. Come back tomorrow.' : <>Import prospects on the <Link className="text-brand" href="/outreach/import">Import</Link> page.</>}</Empty>
       ) : q.items.map((p) => {
         const s = seg(p.segmentId);
@@ -40,7 +51,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
                 <div className="text-sm text-slate-600">{[p.title, p.company].filter(Boolean).join(' · ')}</div>
                 <div className="text-xs text-slate-500">{[s?.name, p.city, `variant ${p.variant}`].filter(Boolean).join(' · ')}</div>
               </div>
-              {p.linkedinUrl && <a href={p.linkedinUrl} target="_blank" rel="noreferrer" className="btn-ghost btn-sm">Open profile ↗</a>}
+              <OpenAndCopy url={p.linkedinUrl} note={p.connectionNote ?? ''} className="btn-ghost btn-sm" />
             </div>
             {p.angle && <div className="text-xs bg-slate-50 rounded-lg p-2"><b>Angle:</b> {p.angle}</div>}
             {s?.offer && <div className="text-xs text-slate-500"><b>Offer:</b> {s.offer}</div>}

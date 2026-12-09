@@ -52,9 +52,10 @@ export async function importConnectionsAction(form: FormData) {
 // ---------- queue ----------
 async function draftOne(id: number) {
   const p = await db().query.prospects.findFirst({ where: eq(P.id, id) });
-  if (!p) return;
+  if (!p) return null;
   const d = await draftConnection(await draftContext(p));
   await db().update(P).set({ connectionNote: d.note, angle: d.angle, updatedAt: new Date() }).where(eq(P.id, id));
+  return d;
 }
 
 export async function draftProspectAction(id: number, path = '/outreach/queue') {
@@ -202,4 +203,27 @@ export async function applyStageAction(prospectId: number, stage: Stage) {
   if (!STAGES.includes(stage)) return;
   await setStage(prospectId, stage);
   refresh();
+}
+
+// ---------- focus mode (client-called, no redirects) ----------
+type Quick = { ok: true; note?: string; angle?: string } | { ok: false; error: string };
+
+export async function quickDraftAction(id: number): Promise<Quick> {
+  try {
+    const d = await draftOne(id);
+    return d ? { ok: true, note: d.note, angle: d.angle } : { ok: false, error: 'Prospect not found' };
+  } catch (e) { await logError('draft:connection', e, { id }); return { ok: false, error: errMsg(e) }; }
+}
+
+export async function quickSentAction(id: number, note: string): Promise<Quick> {
+  if (note.trim()) await db().update(P).set({ connectionNote: note.trim().slice(0, 300), updatedAt: new Date() }).where(eq(P.id, id));
+  const r = await markRequestSent(id);
+  refresh();
+  return r.ok ? { ok: true } : { ok: false, error: r.error ?? 'Could not mark as sent' };
+}
+
+export async function quickNotAFitAction(id: number): Promise<Quick> {
+  await setStage(id, 'lost');
+  refresh();
+  return { ok: true };
 }
