@@ -1,26 +1,47 @@
-name: LeadRadar radar
+name: LeadRadar jobs
 
-# LeadRadar runs locally via Windows Task Scheduler (see README "Run locally").
-# This workflow is only for a deployed setup: run it by hand, or restore the schedule below.
+# Runs the radar and the daily digest on GitHub's servers, so they work while your PC is off.
+# The jobs talk straight to the Neon database; the dashboard still runs locally.
+# Secrets needed (repo → Settings → Secrets and variables → Actions): see README "Run on GitHub Actions".
 on:
-  workflow_dispatch: {}
-  # schedule:
-  #   - cron: '*/30 * * * *'
+  schedule:
+    - cron: '17 * * * *'   # radar: every hour at :17 (GitHub may start it a few minutes late)
+    - cron: '0 4 * * *'    # digest: 04:00 UTC = 09:00 PKT
+  workflow_dispatch:
+    inputs:
+      job:
+        description: radar or digest
+        default: radar
+        type: choice
+        options: [radar, digest]
 
 concurrency:
-  group: leadradar-radar
+  group: leadradar-${{ github.event.schedule == '0 4 * * *' && 'digest' || inputs.job || 'radar' }}
   cancel-in-progress: false
 
 jobs:
-  radar:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
+      SMTP_FROM: ${{ secrets.SMTP_FROM }}
+      ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+      APP_URL: ${{ secrets.APP_URL }}
     steps:
-      - name: Run radar (fetch → classify → alert)
-        env:
-          APP_URL: ${{ secrets.APP_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-        run: |
-          curl --fail-with-body -sS --max-time 180 -X POST \
-            -H "Authorization: Bearer ${CRON_SECRET}" \
-            "${APP_URL%/}/api/cron/radar"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Run job
+        run: npx tsx scripts/run-job.ts ${{ github.event.schedule == '0 4 * * *' && 'digest' || inputs.job || 'radar' }}

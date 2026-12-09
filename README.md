@@ -78,7 +78,8 @@ This registers three Task Scheduler tasks for your user (no admin needed). They 
 | Task | When | What |
 |---|---|---|
 | LeadRadar Server | at logon | dashboard on http://localhost:4100 |
-| LeadRadar Radar | every 30 minutes | fetch → AI classify → email hot leads (`logsadar.log`) |
+| LeadRadar Radar | every 30 minutes | fetch → AI classify → email hot leads (`logs
+adar.log`) |
 | LeadRadar Digest | daily 09:00 | drafts every note in today's LinkedIn queue (AI while 15 calls stay free for the radar, template after that), then emails the digest with a Focus-mode button, plus cleanup (`logs\digest.log`) |
 
 If the PC was asleep or off, a missed run starts as soon as it is available again.
@@ -98,19 +99,26 @@ Keep `APP_URL=http://localhost:4100`. The Contacted / Skip / Won links in alert 
    On the Hobby plan Vercel may run it at any time within that hour.
 6. Open **Settings** in the app and click **Send test alert**: check that the push and the email arrive.
 
-## 3. (Optional, deployed only) GitHub Actions cron
+## 3. Run on GitHub Actions (works while your PC is off)
 
-`.github/workflows/radar.yml` calls `POST /api/cron/radar`. Its schedule is commented out because the default setup runs locally; uncomment it when you deploy.
+`.github/workflows/radar.yml` runs the jobs on GitHub's servers, straight against the Neon database:
+- **radar** every hour at :17 (fetch → classify → hot-lead email)
+- **digest** at 04:00 UTC = 09:00 PKT (drafts today's LinkedIn notes, sends the digest email)
 
-1. In the repo, go to **Settings → Secrets and variables → Actions → New repository secret** and add:
-   - `APP_URL`: your Vercel URL (no trailing slash)
-   - `CRON_SECRET`: the same value as in Vercel
-2. Under **Actions → LeadRadar radar → Run workflow**, run it once and check that it shows a green tick.
+The dashboard still runs on your PC; it reads the same database, so everything the cloud jobs found is there when you open it.
+
+1. In the repo, go to **Settings → Secrets and variables → Actions → New repository secret** and add each of these, copying the value from `.env.local`:
+   `DATABASE_URL`, `ADMIN_PASSWORD`, `SESSION_SECRET`, `CRON_SECRET`, `OPENROUTER_API_KEY`,
+   `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `ALERT_EMAIL_TO`, `APP_URL`
+2. Under **Actions → LeadRadar jobs → Run workflow**, pick `radar`, run it, and check for a green tick.
+
+Running both the PC tasks and GitHub is safe: a DB lock stops two radar runs at once, URL dedupe stops double leads, and only the first digest of the PKT day is sent (the dashboard's "Send digest now" always sends).
 
 Notes:
-- A private repo gets 2,000 free minutes/month, and every run bills at least 1 minute. 48 runs/day ≈ 1,440 min/month, so `*/30` stays free.
-  A public repo has unlimited minutes, so there you can switch to `*/15`.
-- GitHub can delay scheduled runs by a few minutes, and it disables schedules after 60 days without repo activity in public repos.
+- A private repo gets 2,000 free minutes/month and every run bills at least 1 minute: hourly radar + daily digest ≈ 750 min/month.
+  A public repo has unlimited minutes, so there you can switch the radar to `*/30`. Do not make the repo public without checking that no secrets are committed.
+- GitHub can start scheduled runs a few minutes late, and it disables schedules in public repos after 60 days without commits.
+- Links in alert emails point to `APP_URL` (`http://localhost:4100`), so the Contacted/Skip/Won buttons work only while your PC and the dashboard are on.
 
 ---
 

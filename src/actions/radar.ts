@@ -99,8 +99,8 @@ export async function classifyNow() {
 }
 
 export async function sendDigestNow() {
-  const r = await runDigest();
-  const st = r.ok ? (r.stats as { sent: boolean; via: string }) : null;
+  const r = await runDigest({ force: true });
+  const st = r.ok && 'stats' in r ? (r.stats as { sent: boolean; via: string }) : null;
   back('/settings', st ? (st.sent ? `Digest sent by ${st.via}` : 'Digest is disabled or no email/ntfy is configured') : 'Error: ' + ('error' in r ? r.error : 'busy'));
 }
 
