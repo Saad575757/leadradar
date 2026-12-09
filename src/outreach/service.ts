@@ -6,6 +6,7 @@ import { getSettings, HARD_MAX_CONNECTS } from '@/lib/settings';
 import { addDays, pktDate, startOfPktDay } from '@/lib/time';
 import { abVerdict } from '@/lib/stats';
 import { nameKey, parseConnections, parseProspectsCsv } from './csv';
+import { normalizeLinkedIn } from '@/lib/hash';
 import { detectSegment } from './segment';
 
 const P = schema.prospects;
@@ -50,14 +51,43 @@ export async function importProspects(csv: string) {
   const { rows, skipped } = parseProspectsCsv(csv);
   const segs = await db().select().from(schema.segments);
   const variant = await pickVariantFn();
-  let inserted = 0, duplicates = 0;
+  // Company-only targets waiting for a person, keyed by lower-case company name
+  const open = new Map((await db().select({ id: P.id, company: P.company }).from(P).where(and(eq(P.name, ''), eq(P.stage, 'not_contacted'))))
+    .map((p) => [p.company.trim().toLowerCase(), p.id]));
+  let inserted = 0, duplicates = 0, companiesOnly = 0, filled = 0;
   for (const r of rows) {
+    const key = r.company.trim().toLowerCase();
+    const placeholder = key ? open.get(key) : undefined;
+    if (!r.name) {
+      if (placeholder) { duplicates++; continue; }
+    } else if (placeholder) {
+      // Same list uploaded again with the person filled in: complete the waiting company row.
+      try {
+        await db().update(P).set({ name: r.name, title: r.title || undefined, linkedinUrl: r.linkedinUrl, updatedAt: new Date() }).where(eq(P.id, placeholder));
+        open.delete(key); filled++; continue;
+      } catch { duplicates++; continue; } // profile already exists on another prospect
+    }
     const seg = detectSegment(r, segs);
     const res = await db().insert(P).values({ ...r, segmentId: seg?.id ?? null, variant: variant(), source: 'csv' })
       .onConflictDoNothing({ target: P.linkedinUrl }).returning({ id: P.id });
-    if (res.length) inserted++; else duplicates++;
+    if (!res.length) { duplicates++; continue; }
+    inserted++;
+    if (!r.name) { companiesOnly++; if (key) open.set(key, res[0].id); }
   }
-  return { parsed: rows.length, inserted, duplicates, skipped };
+  return { parsed: rows.length, inserted, duplicates, skipped, companiesOnly, filled };
+}
+
+/** Adds the person to a company-only prospect. */
+export async function setPerson(id: number, name: string, url: string) {
+  const linkedinUrl = normalizeLinkedIn(url);
+  if (!name.trim()) return { ok: false as const, error: "Enter the person's name" };
+  if (url.trim() && !linkedinUrl) return { ok: false as const, error: 'That is not a linkedin.com/in/… profile link' };
+  if (linkedinUrl) {
+    const [dupe] = await db().select({ id: P.id, name: P.name }).from(P).where(and(eq(P.linkedinUrl, linkedinUrl), ne(P.id, id))).limit(1);
+    if (dupe) return { ok: false as const, error: `This profile is already in your list (${dupe.name || 'another prospect'})` };
+  }
+  await db().update(P).set({ name: name.trim(), linkedinUrl, connectionNote: null, updatedAt: new Date() }).where(eq(P.id, id));
+  return { ok: true as const };
 }
 
 // ---------- daily queue ----------
@@ -107,6 +137,8 @@ export async function setStage(id: number, stage: Stage, at: Date = new Date()) 
 }
 
 export async function markRequestSent(id: number) {
+  const [me] = await db().select({ name: P.name }).from(P).where(eq(P.id, id)).limit(1);
+  if (me && !me.name.trim()) return { ok: false, error: 'Add the person first (name + LinkedIn profile)' };
   const [{ sent }] = await db().select({ sent: sql<number>`count(*)::int` }).from(P).where(gte(P.requestSentAt, startOfPktDay()));
   if (sent >= HARD_MAX_CONNECTS) return { ok: false, error: `Hard daily limit reached (${HARD_MAX_CONNECTS}). Protect the account: continue tomorrow.` };
   await setStage(id, 'request_sent');

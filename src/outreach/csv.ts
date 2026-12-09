@@ -10,14 +10,18 @@ const pick = (row: Record<string, string>, ...keys: string[]) => {
   return '';
 };
 
-/** Prospect CSV with flexible headers (name | first+last, title/position/headline, company, linkedin url, industry, city/location, notes). */
+/**
+ * Prospect CSV with flexible headers (name | first+last, title/position/headline, company, linkedin url, industry, city/location, notes).
+ * A row with a company but no name is kept as a company-only target (name = ''): the person is added later in the queue.
+ */
 export function parseProspectsCsv(text: string): { rows: ProspectRow[]; skipped: number } {
   const res = Papa.parse<Record<string, string>>(text.replace(/^﻿/, '').trim(), { header: true, skipEmptyLines: true, transformHeader: norm });
   let skipped = 0;
   const rows: ProspectRow[] = [];
   for (const r of res.data) {
     const name = pick(r, 'name', 'fullname', 'contactname') || [pick(r, 'firstname'), pick(r, 'lastname')].filter(Boolean).join(' ');
-    if (!name) { skipped++; continue; }
+    const company = pick(r, 'company', 'companyname', 'organization', 'organisation', 'business');
+    if (!name && !company) { skipped++; continue; }
     rows.push({
       name,
       title: pick(r, 'title', 'jobtitle', 'position', 'headline', 'role', 'designation'),

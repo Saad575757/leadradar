@@ -1,3 +1,4 @@
+import { prospectLabel } from '@/lib/labels';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asc, eq } from 'drizzle-orm';
@@ -23,7 +24,7 @@ export default async function ProspectPage({ params, searchParams }: { params: P
       <Flash msg={msg} />
       <div className="card space-y-2">
         <div className="flex flex-wrap items-start gap-2">
-          <div className="flex-1 min-w-0"><h1 className="font-bold text-lg">{p.name}</h1><div className="text-sm text-slate-600">{[p.title, p.company, p.city].filter(Boolean).join(' · ')}</div>
+          <div className="flex-1 min-w-0"><h1 className="font-bold text-lg">{prospectLabel(p)}</h1><div className="text-sm text-slate-600">{[p.title, p.company, p.city].filter(Boolean).join(' · ')}</div>
             <div className="text-xs text-slate-500">Variant {p.variant} · source {p.source}</div></div>
           <StageSelect id={p.id} stage={p.stage} className="input !w-auto" />
         </div>

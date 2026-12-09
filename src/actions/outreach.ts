@@ -1,5 +1,5 @@
 'use server';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { db, schema } from '@/db';
@@ -9,7 +9,7 @@ import { RateLimitError } from '@/ai/llm';
 import { logError } from '@/lib/log';
 import { getSettings } from '@/lib/settings';
 import { pktDate } from '@/lib/time';
-import { draftContext, dueTasks, importConnections, importProspects, markRequestSent, markTaskSent, setStage, skipTask } from '@/outreach/service';
+import { draftContext, dueTasks, importConnections, importProspects, markRequestSent, markTaskSent, setPerson, setStage, skipTask } from '@/outreach/service';
 
 const P = schema.prospects;
 const back = (path: string, msg: string): never => redirect(`${path}${path.includes('?') ? '&' : '?'}msg=${encodeURIComponent(msg)}`);
@@ -35,7 +35,12 @@ export async function importProspectsAction(form: FormData) {
     r = await importProspects(text);
   } catch (e) { if ((e as { digest?: string })?.digest?.startsWith('NEXT_REDIRECT')) throw e; back('/outreach/import', errMsg(e)); }
   refresh();
-  back('/outreach/import', `Imported ${r!.inserted} prospects (${r!.duplicates} duplicates skipped, ${r!.skipped} rows without a name)`);
+  const parts = [`Imported ${r!.inserted} prospects`];
+  if (r!.companiesOnly) parts.push(`${r!.companiesOnly} are companies without a person yet: add the person in the Queue`);
+  if (r!.filled) parts.push(`${r!.filled} waiting companies got their person`);
+  parts.push(`${r!.duplicates} duplicates skipped`);
+  if (r!.skipped) parts.push(`${r!.skipped} rows had no name or company`);
+  back('/outreach/import', parts.join(' · '));
 }
 
 export async function importConnectionsAction(form: FormData) {
@@ -53,6 +58,7 @@ export async function importConnectionsAction(form: FormData) {
 async function draftOne(id: number) {
   const p = await db().query.prospects.findFirst({ where: eq(P.id, id) });
   if (!p) return null;
+  if (!p.name.trim()) throw new Error('Add the person first (name + LinkedIn profile)');
   const d = await draftConnection(await draftContext(p));
   await db().update(P).set({ connectionNote: d.note, angle: d.angle, updatedAt: new Date() }).where(eq(P.id, id));
   return d;
@@ -64,7 +70,7 @@ export async function draftProspectAction(id: number, path = '/outreach/queue') 
 }
 
 export async function draftMissingAction() {
-  const items = await db().select({ id: P.id }).from(P).where(and(eq(P.queuedOn, pktDate()), eq(P.stage, 'not_contacted'), isNull(P.connectionNote)));
+  const items = await db().select({ id: P.id }).from(P).where(and(eq(P.queuedOn, pktDate()), eq(P.stage, 'not_contacted'), isNull(P.connectionNote), ne(P.name, '')));
   let done = 0;
   for (const { id } of items) {
     try { await draftOne(id); done++; } catch (e) {
@@ -226,4 +232,27 @@ export async function quickNotAFitAction(id: number): Promise<Quick> {
   await setStage(id, 'lost');
   refresh();
   return { ok: true };
+}
+
+/** Queue list view: add the person to a company-only prospect, then draft their note. */
+export async function setPersonAction(form: FormData) {
+  const id = Number(form.get('id'));
+  const r = await setPerson(id, str(form, 'name'), str(form, 'url'));
+  if (!r.ok) back('/outreach/queue', 'Error: ' + r.error);
+  let msg = 'Person saved and note drafted';
+  try { await draftOne(id); } catch (e) { msg = 'Person saved. Note not drafted: ' + errMsg(e); }
+  refresh();
+  back('/outreach/queue', msg);
+}
+
+/** Focus mode: same as setPersonAction, returns the drafted note instead of redirecting. */
+export async function quickSetPersonAction(id: number, name: string, url: string): Promise<Quick & { name?: string; url?: string | null }> {
+  const r = await setPerson(id, name, url);
+  if (!r.ok) return r;
+  const p = await db().query.prospects.findFirst({ where: eq(P.id, id) });
+  refresh();
+  try {
+    const d = await draftOne(id);
+    return { ok: true, note: d?.note ?? '', angle: d?.angle, name: p?.name, url: p?.linkedinUrl };
+  } catch (e) { return { ok: true, note: '', name: p?.name, url: p?.linkedinUrl }; }
 }

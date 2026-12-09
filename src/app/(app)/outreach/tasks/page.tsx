@@ -1,3 +1,4 @@
+import { prospectLabel } from '@/lib/labels';
 import Link from 'next/link';
 import { draftDueTasksAction, draftTaskAction, repliedAction, skipTaskAction, taskSentAction } from '@/actions/outreach';
 import CopyButton from '@/components/CopyButton';
@@ -25,7 +26,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<{ 
           <div className="flex items-start gap-2">
             <div className="flex-1 min-w-0">
               <span className="chip bg-violet-100 text-violet-700 mr-2">{KIND[t.kind]}</span>
-              <Link href={`/outreach/p/${p.id}`} className="font-semibold hover:text-brand">{p.name}</Link>
+              <Link href={`/outreach/p/${p.id}`} className="font-semibold hover:text-brand">{prospectLabel(p)}</Link>
               <div className="text-sm text-slate-600">{[p.title, p.company].filter(Boolean).join(' · ')}</div>
               <div className="text-xs text-slate-500">Due {fmtPkt(t.dueAt)} · variant {t.variant}</div>
             </div>

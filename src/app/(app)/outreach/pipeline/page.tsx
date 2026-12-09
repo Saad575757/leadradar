@@ -1,3 +1,4 @@
+import { prospectLabel } from '@/lib/labels';
 import Link from 'next/link';
 import { desc } from 'drizzle-orm';
 import { db, schema } from '@/db';
@@ -35,7 +36,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
               <div className="space-y-2 max-h-[70vh] overflow-y-auto">
                 {items.slice(0, 100).map((p) => (
                   <div key={p.id} className="bg-white rounded-xl p-2.5 shadow-sm space-y-1.5">
-                    <Link href={`/outreach/p/${p.id}`} className="font-medium text-sm hover:text-brand block">{p.name}</Link>
+                    <Link href={`/outreach/p/${p.id}`} className="font-medium text-sm hover:text-brand block">{prospectLabel(p)}</Link>
                     <div className="text-xs text-slate-500 truncate">{[p.company, segs.find((s) => s.id === p.segmentId)?.name].filter(Boolean).join(' · ')}</div>
                     <div className="flex items-center gap-1.5"><span className="chip bg-slate-100 text-slate-600">{p.variant}</span><span className="text-[11px] text-slate-400">{timeAgo(p.updatedAt)}</span></div>
                     <StageSelect id={p.id} stage={p.stage} />

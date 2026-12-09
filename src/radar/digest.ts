@@ -36,16 +36,18 @@ export async function buildDigest(prep?: QueuePrep): Promise<Digest> {
   const link = (href: string, label: string) => `<a href="${e(href)}" style="color:#16a34a">${e(label)}</a>`;
   const stats = `${counts.fetched} posts scanned · ${counts.passed} passed keywords · ${counts.leads} leads · ${counts.hot} hot`;
   const ready = prep ? Math.max(0, Math.min(prep.ready, prep.cap - prep.sentToday)) : 0;
-  const morning = prep && ready > 0
-    ? `Today's ${ready} prospects are ready, notes already written. Open Focus mode and press O → paste → Send → S for each one (about ${Math.max(1, Math.round(ready * 15 / 60))} min).`
-    : '';
+  const need = prep?.needPerson ?? 0;
+  const morning = [
+    prep && ready > 0 ? `Today's ${ready} prospects are ready, notes already written. Open Focus mode and press O → paste → Send → S for each one (about ${Math.max(1, Math.round(ready * 15 / 60))} min).` : '',
+    need > 0 ? `${need} companies in today's queue still need a person: press F in Focus mode to search LinkedIn, then paste the name and profile link.` : '',
+  ].filter(Boolean).join(' ');
   const linkedin = `${out.sentYesterday} LinkedIn requests sent in 24h · ${out.queue} prospects waiting · ${tasks.due} messages due today`;
   const html = [
     `<div style="font-family:Arial,sans-serif;max-width:640px"><h2 style="margin:0">LeadRadar digest · ${pktDate()}</h2>`,
     `<p style="color:#475569">Last 24h: ${stats}</p>`,
     top.length ? '<h3>Top leads</h3><ol>' + top.map((l) => `<li style="margin-bottom:6px"><b>${l.score}</b> ${link(l.url, truncate(l.title, 110))}${l.status !== 'new' ? ` (${l.status})` : ''}<br><small style="color:#64748b">${e(l.reason ?? '')}</small></li>`).join('') + '</ol>' : '<p>No leads in the last 24h.</p>',
     followUps.length ? '<h3>Follow-ups due</h3><ul>' + followUps.map((l) => `<li>${link(l.url, truncate(l.title, 100))}</li>`).join('') + '</ul>' : '',
-    morning ? `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin:12px 0"><b>☀️ LinkedIn: ${ready} prospects ready</b><br>${e(morning)}${app ? `<br><a href="${e(app + '/outreach/queue?focus=1')}" style="display:inline-block;margin-top:8px;background:#16a34a;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:bold">Open Focus mode</a>` : ''}</div>` : '',
+    morning ? `<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:12px;margin:12px 0"><b>☀️ LinkedIn: ${ready} prospects ready${need ? ` · ${need} need a person` : ''}</b><br>${e(morning)}${app ? `<br><a href="${e(app + '/outreach/queue?focus=1')}" style="display:inline-block;margin-top:8px;background:#16a34a;color:#fff;padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:bold">Open Focus mode</a>` : ''}</div>` : '',
     `<h3>LinkedIn</h3><p>${linkedin}</p>`,
     app ? `<p>${link(app + '/outreach/queue', "Open today's queue")} · ${link(app + '/leads', 'All leads')}</p>` : '',
     '</div>',

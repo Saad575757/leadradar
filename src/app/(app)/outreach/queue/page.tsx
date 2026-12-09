@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { inArray } from 'drizzle-orm';
 import { db, schema } from '@/db';
-import { commentsAction, draftMissingAction, draftProspectAction, markSentAction, notAFitAction, saveNoteAction } from '@/actions/outreach';
+import { commentsAction, draftMissingAction, draftProspectAction, markSentAction, notAFitAction, saveNoteAction, setPersonAction } from '@/actions/outreach';
+import { linkedinSearchUrl, needsPerson, prospectLabel } from '@/lib/labels';
 import CopyButton from '@/components/CopyButton';
 import FocusQueue, { OpenAndCopy } from '@/components/FocusQueue';
 import Submit from '@/components/Submit';
@@ -14,7 +15,8 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
   const segIds = [...new Set(q.items.map((p) => p.segmentId).filter((x): x is number => !!x))];
   const segs = segIds.length ? await db().select().from(schema.segments).where(inArray(schema.segments.id, segIds)) : [];
   const seg = (id: number | null) => segs.find((s) => s.id === id);
-  const missing = q.items.filter((p) => !p.connectionNote).length;
+  const missing = q.items.filter((p) => !p.connectionNote && !needsPerson(p)).length;
+  const noPerson = q.items.filter(needsPerson).length;
   const pct = Math.min(100, Math.round((q.sent / q.cap) * 100));
 
   return (
@@ -30,12 +32,13 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
       <div className="card space-y-2">
         <div className="flex justify-between text-sm"><span><b>{q.sent}</b> of {q.cap} sent today</span><span className="text-slate-500">{q.backlog} more waiting · hard max {q.hardMax}/day</span></div>
         <div className="h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-brand" style={{ width: `${pct}%` }} /></div>
+        {noPerson > 0 && <p className="text-xs text-amber-700"><b>{noPerson}</b> companies need a person: tap <b>Find on LinkedIn</b>, open the right profile, paste the name and profile link here.</p>}
         <p className="text-xs text-slate-500">Nothing is sent automatically. Open the profile, paste the note, send it yourself, then tap <b>Sent</b>.</p>
       </div>
       {focus && q.items.length > 0 ? (
         <FocusQueue cap={q.cap} sent={q.sent} items={q.items.map((p) => {
           const s = seg(p.segmentId);
-          return { id: p.id, name: p.name, headline: [p.title, p.company].filter(Boolean).join(' · '),
+          return { id: p.id, name: p.name, company: p.company, title: p.title, searchUrl: linkedinSearchUrl(p), headline: [p.title, p.company].filter(Boolean).join(' · '),
             meta: [s?.name, p.city, `variant ${p.variant}`].filter(Boolean).join(' · '),
             url: p.linkedinUrl, note: p.connectionNote ?? '', angle: p.angle };
         })} />
@@ -43,6 +46,26 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
         <Empty title={q.sent >= q.cap ? 'Done for today 🎉' : 'Queue is empty'}>{q.sent >= q.cap ? 'Daily cap reached. Come back tomorrow.' : <>Import prospects on the <Link className="text-brand" href="/outreach/import">Import</Link> page.</>}</Empty>
       ) : q.items.map((p) => {
         const s = seg(p.segmentId);
+        if (needsPerson(p)) return (
+          <div key={p.id} className="card space-y-3 border-amber-200">
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <Link href={`/outreach/p/${p.id}`} className="font-semibold hover:text-brand">{p.company}</Link>
+                <div className="text-sm text-amber-700">Find the {p.title || 'owner'} on LinkedIn</div>
+                <div className="text-xs text-slate-500">{[s?.name, p.city].filter(Boolean).join(' · ')}</div>
+              </div>
+              <a href={linkedinSearchUrl(p)} target="_blank" rel="noreferrer" className="btn-primary btn-sm">Find on LinkedIn ↗</a>
+            </div>
+            {p.notes && <div className="text-xs bg-slate-50 rounded-lg p-2">{p.notes}</div>}
+            <form action={setPersonAction} className="grid sm:grid-cols-[1fr_1.4fr_auto] gap-1.5">
+              <input type="hidden" name="id" value={p.id} />
+              <input name="name" required placeholder="Person's full name" className="input text-sm" />
+              <input name="url" required placeholder="https://www.linkedin.com/in/…" className="input text-sm" />
+              <Submit className="btn-primary btn-sm" pendingText="Saving…">Save + draft note</Submit>
+            </form>
+            <form action={notAFitAction.bind(null, p.id)}><button className="btn-ghost btn-sm">Not a fit</button></form>
+          </div>
+        );
         return (
           <div key={p.id} className="card space-y-3">
             <div className="flex items-start gap-2">
@@ -88,7 +111,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
       {q.doneToday.length > 0 && (
         <div className="card">
           <h2 className="font-semibold mb-1">Sent today</h2>
-          <ul className="text-sm text-slate-600 space-y-0.5">{q.doneToday.map((p) => <li key={p.id}>✓ <Link className="hover:text-brand" href={`/outreach/p/${p.id}`}>{p.name}</Link> · {p.company}</li>)}</ul>
+          <ul className="text-sm text-slate-600 space-y-0.5">{q.doneToday.map((p) => <li key={p.id}>✓ <Link className="hover:text-brand" href={`/outreach/p/${p.id}`}>{prospectLabel(p)}</Link> · {p.company}</li>)}</ul>
         </div>
       )}
     </>

@@ -35,3 +35,14 @@ describe('signed alert action links', () => {
     expect(await actionSig(5, 'contacted', 'secret-two-1234567')).not.toBe(a);
   });
 });
+
+import { linkedinSearchUrl, needsPerson, prospectLabel } from '@/lib/labels';
+describe('company-only prospect labels', () => {
+  it('flags missing person and builds a LinkedIn people search', () => {
+    expect(needsPerson({ name: '  ' })).toBe(true);
+    expect(prospectLabel({ name: '', company: 'Khan Realty' })).toBe('Khan Realty · person needed');
+    expect(prospectLabel({ name: 'Ali', company: 'X' })).toBe('Ali');
+    expect(linkedinSearchUrl({ title: 'Owner / CEO', company: 'Khan Realty' }))
+      .toBe('https://www.linkedin.com/search/results/people/?keywords=Owner%20Khan%20Realty');
+  });
+});

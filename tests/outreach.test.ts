@@ -8,10 +8,17 @@ describe('parseProspectsCsv', () => {
   it('maps flexible headers, joins first/last name, normalizes LinkedIn, counts nameless rows', () => {
     const csv = '﻿First Name,Last Name,Job Title,Company Name,LinkedIn Profile,Industry,Location\n' +
       'Ayesha,Khan,Sales Director,Prime Realty,https://ae.linkedin.com/in/Ayesha-K/,Real Estate,Dubai\n' +
-      ',,CEO,Nobody Inc,,,\n';
+      ',,CEO,,,,\n';
     const { rows, skipped } = parseProspectsCsv(csv);
     expect(skipped).toBe(1);
     expect(rows).toEqual([{ name: 'Ayesha Khan', title: 'Sales Director', company: 'Prime Realty', linkedinUrl: 'https://www.linkedin.com/in/ayesha-k', industry: 'Real Estate', city: 'Dubai', notes: '' }]);
+  });
+  it('keeps company-only rows (person added later) and ignores extra columns', () => {
+    const csv = 'name,title,company,linkedin_url,industry,city,notes,find_on_linkedin,website\n' +
+      ',Owner,Khan Realty,,Real Estate,Karachi,Busy WhatsApp,https://www.linkedin.com/search/results/people/?keywords=x,https://khan.pk\n';
+    const { rows, skipped } = parseProspectsCsv(csv);
+    expect(skipped).toBe(0);
+    expect(rows).toEqual([{ name: '', title: 'Owner', company: 'Khan Realty', linkedinUrl: null, industry: 'Real Estate', city: 'Karachi', notes: 'Busy WhatsApp' }]);
   });
   it('handles quoted commas', () => {
     const { rows } = parseProspectsCsv('name,company,notes\n"Omar S","City Motors, LLC","likes cars, bikes"');

@@ -16,7 +16,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export async function prepareQueue() {
   const q = await todayQueue();
-  const todo = q.items.filter((p) => !p.connectionNote);
+  const todo = q.items.filter((p) => !p.connectionNote && p.name.trim());
+  const needPerson = q.items.filter((p) => !p.name.trim()).length;
   let ai = 0, template = 0, failed = 0;
   for (const p of todo) {
     const ctx = await draftContext(p);
@@ -38,5 +39,5 @@ export async function prepareQueue() {
       await db().update(schema.prospects).set({ connectionNote: d.note, angle: d.angle, updatedAt: new Date() }).where(eq(schema.prospects.id, p.id));
     } catch (e) { failed++; await logError('prepare:save', e, { id: p.id }); }
   }
-  return { queued: q.items.length, sentToday: q.sent, cap: q.cap, drafted: { ai, template, failed }, ready: q.items.length - failed };
+  return { queued: q.items.length, sentToday: q.sent, cap: q.cap, drafted: { ai, template, failed }, ready: q.items.length - needPerson - failed, needPerson };
 }
